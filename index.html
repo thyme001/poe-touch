@@ -37,7 +37,7 @@ button{font:inherit;color:inherit}
 .k.hp{background:#8f1f2f}
 .k u{position:absolute;width:15%;height:15%;border-radius:50%;background:#2a1720;border:2px solid #ffb9a8;transform:translate(-50%,-50%);pointer-events:none}
 .k u.on{background:#6ff0bd;border-color:#eafff6}
-#pad .k.pick{opacity:.35}#pad .k.pick.on{opacity:1;background:#c98a1b;border-color:#fff3d0}
+#pad .k.hp.low{opacity:1;box-shadow:0 0 0 5px #ffd9a0}#pad .k.pick{opacity:.35}#pad .k.pick.on{opacity:1;background:#c98a1b;border-color:#fff3d0}
 #bag{position:absolute;top:0;right:0;bottom:0;left:0;background:#170f1cd9;display:none;place-items:center;z-index:7;padding:12px}
 #bag.on{display:grid}
 #bag section{width:min(460px,100%);max-height:100%;overflow:auto;background:#2b1a2b;border-radius:14px;padding:14px;touch-action:pan-y}
@@ -98,8 +98,8 @@ const I={
  fl:'<path d="M9.500 2h5M10 2v6L5.500 16A4 4 0 009 22h6a4 4 0 003.500-6L14 8V2M7 14h10"/>'};
 // ตำแหน่งเป็นมุมกับระยะรอบปุ่มหลัก หน่วยเทียบด้านสั้นของจอ: [id, ชื่อ, ไอคอน, มุม, ระยะ, ขนาด, คูลดาวน์, คลาส]
 const K=[
- ['evis','คว้านไส้','evis',0,0,.3,.3,'main'],['eng','เข้าปะทะ','eng',187,.31,.19,.25,'eng'],['dash','พุ่งฉีก','dash',148,.31,.17,2,''],['sand','ระเบิดทราย','sand',110,.31,.17,.5,''],['dodge','หลบ','dodge',73,.31,.16,.6,''],
- ['whis','กระซิบ','whis',160,.5,.13,6,''],['ban','ธง','ban',136,.5,.13,6,''],['hp','ยาเลือด','fl',104,.5,.15,3,'hp'],
+ ['evis','คว้านไส้','evis',0,0,.3,.3,'main'],['eng','เข้าปะทะ','eng',187,.31,.19,.25,'eng'],['dash','พุ่งฉีก','dash',148,.31,.17,2,''],['sand','ระเบิดทราย','sand',110,.31,.17,.5,''],['hp','ยาเลือด','fl',73,.31,.18,3,'hp'],
+ ['whis','กระซิบ','whis',160,.5,.13,6,''],['ban','ธง','ban',136,.5,.13,6,''],['dodge','หลบ','dodge',104,.5,.13,.6,''],
  ['pick','เก็บ','pick',148,.68,.15,.12,'pick'],['bag','กระเป๋า','bag',124,.68,.13,.2,'']];
 const KEY='poe-touch-v1',DEF={pos:{},size:{},op:90,mir:false,lab:true};
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
@@ -142,7 +142,7 @@ const C={
  evis(){if(job)return;if(!me.fr){say('ต้องเก็บ Frenzy ก่อน กด เข้าปะทะ');return}if(!need(near(260),'ไม่มีศัตรูใกล้พอ'))return;job={n:me.fr*3,i:0,t:0};me.fr=0;me.inv=now+1;return 1},
  dash(a){if(a!==undefined)me.f=a;for(let i=0;i<6;i++){me.x+=Math.cos(me.f)*26;me.y+=Math.sin(me.f)*26;fx.push({k:'g',x:me.x,y:me.y,t:.12+i*.04});for(const e of foes)if(e.hp>0&&Math.hypot(e.x-me.x,e.y-me.y)<e.r+22){dmg(e,25);cut(e.x,e.y,'#ffb9a8')}}return 1},
  sand(){if(me.gl<100){say('Glory '+Math.floor(me.gl)+'/100');return}me.gl=0;me.sand=now+10;return 1},
- dodge(){const a=mv&&mv.l>.1?mv.a:me.f;me.vx=Math.cos(a)*620;me.vy=Math.sin(a)*620;me.inv=now+.35;fx.push({k:'g',x:me.x,y:me.y,t:.3});return 1},
+ dodge(s){const a=s!==undefined?s:mv&&mv.l>.1?mv.a:me.f;me.vx=Math.cos(a)*620;me.vy=Math.sin(a)*620;me.inv=now+.35;fx.push({k:'g',x:me.x,y:me.y,t:.3});return 1},
  whis(){for(const e of foes)if(Math.hypot(e.x-me.x,e.y-me.y)<220)dmg(e,12);fx.push({k:'r',x:me.x,y:me.y,t:.5,c:'#b06be0'});return 1},
  ban(){buff=now+8;fx.push({k:'r',x:me.x,y:me.y,t:.5,c:'#ffb9a8'});say('ดาเมจ +30% 8 วินาที');return 1},
  hp(){me.hp=Math.min(100,me.hp+45);return 1},
@@ -150,7 +150,7 @@ const C={
 // กด 1 ครั้งได้ 1 สกิลเสมอ ไม่มีการกดต่อให้เอง
 function cast(id,a){if((cd[id]||0)>now)return;if(C[id](a)){cd[id]=now+K.find(k=>k[0]==id)[6];try{navigator.vibrate&&navigator.vibrate(id=='evis'?28:12)}catch(e){}}}
 
-const P=new Map();
+const P=new Map();let lm=null;
 game.addEventListener('contextmenu',e=>e.preventDefault());
 game.addEventListener('pointerdown',e=>{
  if(e.target.closest('#hud button,#ed,#bag'))return;e.preventDefault();
@@ -159,16 +159,18 @@ game.addEventListener('pointerdown',e=>{
  if(edit){if(b){sel=p.id;const c=b.getBoundingClientRect();p.dx=c.x+c.width/2-e.clientX;p.dy=c.y+c.height/2-e.clientY;P.set(e.pointerId,p);layout()}return}
  if(!b){const z=U/400,wx=(p.x-W/2)/z+me.x,wy=(p.y-H*(H>W?.38:.52))/z+me.y,l=loot.find(l=>Math.abs(l.x-wx)<54&&Math.abs(l.y-wy)<15);if(l){hit++;Math.hypot(l.x-me.x,l.y-me.y)<240?take(l):say('เดินเข้าไปใกล้กว่านี้');return}}
  if(b){hit++;b.classList.add('dn');if(p.id=='dash'||p.id=='eng')p.aim=true;else cast(p.id)}
- else if((e.clientX<W*.5)!=S.mir){if([...P.values()].some(q=>q.st))return;p.st=true;mv={a:0,l:0};stick(p.x,p.y,p.x,p.y)}
- else miss++;
+ else if((e.clientX<W*.5)!=S.mir){if([...P.values()].some(q=>q.st))return;p.st=true;if(lm&&e.timeStamp-lm.t<280){hit++;cast('dodge',lm.a)}lm=null;mv={a:0,l:0};stick(p.x,p.y,p.x,p.y)}
+ else p.sw=true;
  if(!open)$('st').textContent=`แตะโดน ${hit} · พลาด ${miss}`;P.set(e.pointerId,p)});
 game.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,l=Math.hypot(dx,dy);
  if(edit){const x=e.clientX+p.dx,y=e.clientY+p.dy;S.pos={...S.pos,[p.id]:[(W-(S.mir?W-x:x))/U,(H-y)/U]};layout()}
  else if(p.st){const R=U*.13,a=Math.atan2(dy,dx),q=Math.min(l,R);mv={a,l:l<R*.15?0:q/R};stick(p.x,p.y,p.x+Math.cos(a)*q,p.y+Math.sin(a)*q)}
+ else if(p.sw){if(!p.done&&l>24){p.done=true;hit++;cast('dodge',Math.atan2(dy,dx))}}
  else if(p.aim&&l>14){p.a=Math.atan2(dy,dx);aim={a:p.a};$('x').classList.add('on');const c=$('x').getBoundingClientRect();p.no=Math.hypot(e.clientX-c.x-c.width/2,e.clientY-c.y-c.height/2)<46;$('x').classList.toggle('hot',p.no)}});
 const up=e=>{const p=P.get(e.pointerId);if(!p)return;P.delete(e.pointerId);p.b&&p.b.classList.remove('dn');
  if(edit){save();return}
- if(p.st){mv=null;const h=home();stick(h.x,h.y,h.x,h.y)}
+ if(p.sw){if(!p.done)miss++;$('st').textContent=`แตะโดน ${hit} · พลาด ${miss}`}
+ if(p.st){lm=mv&&mv.l>.3?{a:mv.a,t:e.timeStamp}:null;mv=null;const h=home();stick(h.x,h.y,h.x,h.y)}
  if(p.aim){if(!p.no&&e.type=='pointerup')cast(p.id,p.a!==undefined?p.a:(p.id=='eng'?undefined:(n=>n?Math.atan2(n.y-me.y,n.x-me.x):undefined)(near(260))));aim=null;$('x').classList.remove('on','hot')}};
 game.addEventListener('pointerup',up);game.addEventListener('pointercancel',up);
 pad.addEventListener('click',e=>{const b=e.target.closest('.k');if(b&&e.detail===0&&!edit)cast(b.dataset.k)});
@@ -216,11 +218,11 @@ function draw(){
   if(f.k=='r'){g.globalAlpha=f.t*2;g.strokeStyle=f.c;g.lineWidth=8;g.beginPath();g.arc(f.x,f.y,(0.5-f.t)*440,0,7);g.stroke();g.globalAlpha=1}
   if(f.k=='n'){g.globalAlpha=Math.min(1,f.t*2.5);g.font='700 17px "Chakra Petch",sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#000';g.strokeText(f.s,f.x,f.y-(0.7-f.t)*44);g.fillStyle='#fff';g.fillText(f.s,f.x,f.y-(0.7-f.t)*44);g.globalAlpha=1}}
  g.restore();
- $('hp').style.transform=`scaleX(${me.hp/100})`;B.evis.classList.toggle('off',!me.fr);B.pick.classList.toggle('on',!!lnear()||edit);B.evis.querySelectorAll('u').forEach((u,i)=>u.classList.toggle('on',i<me.fr));
+ $('hp').style.transform=`scaleX(${me.hp/100})`;B.evis.classList.toggle('off',!me.fr);B.hp.classList.toggle('low',me.hp<45);B.pick.classList.toggle('on',!!lnear()||edit);B.evis.querySelectorAll('u').forEach((u,i)=>u.classList.toggle('on',i<me.fr));
  for(const k of K){const c=k[0]=='sand'&&me.sand<now?(100-me.gl):Math.max(0,((cd[k[0]]||0)-now)/k[6]*100);B[k[0]].querySelector('em').style.setProperty('--c',c+'%')}}
 let last=performance.now();
 const loop=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;if(!edit&&!open){now+=dt;step(dt)}draw();requestAnimationFrame(loop)};
-addEventListener('resize',layout);if(window.ResizeObserver){const ro=new ResizeObserver(layout);ro.observe(game)}layout();requestAnimationFrame(loop);
+addEventListener('resize',layout);if(window.ResizeObserver){const ro=new ResizeObserver(layout);ro.observe(game)}layout();say('ยกนิ้วจากจอยแล้วแตะซ้ำเร็วๆ = หลบ');requestAnimationFrame(loop);
 }
 </script>
 </body>
