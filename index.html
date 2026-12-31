@@ -37,7 +37,7 @@ button{font:inherit;color:inherit}
 .k.hp{background:#8f1f2f}
 .k u{position:absolute;width:15%;height:15%;border-radius:50%;background:#2a1720;border:2px solid #ffb9a8;transform:translate(-50%,-50%);pointer-events:none}
 .k u.on{background:#6ff0bd;border-color:#eafff6}
-#pad .k.hp.low{opacity:1;box-shadow:0 0 0 5px #ffd9a0}#pad .k.pick{opacity:.35}#pad .k.pick.on{opacity:1;background:#c98a1b;border-color:#fff3d0}
+#stick::after{content:'';position:absolute;top:-34%;right:-34%;bottom:-34%;left:-34%;border:2px dashed #fff6;border-radius:50%;opacity:0}#stick.use::after{opacity:1}#stick.far::after{border:4px solid #6ff0bd}#pad .k.hp.low{opacity:1;box-shadow:0 0 0 5px #ffd9a0}#pad .k.pick{opacity:.35}#pad .k.pick.on{opacity:1;background:#c98a1b;border-color:#fff3d0}
 #bag{position:absolute;top:0;right:0;bottom:0;left:0;background:#170f1cd9;display:none;place-items:center;z-index:7;padding:12px}
 #bag.on{display:grid}
 #bag section{width:min(460px,100%);max-height:100%;overflow:auto;background:#2b1a2b;border-radius:14px;padding:14px;touch-action:pan-y}
@@ -150,7 +150,7 @@ const C={
 // กด 1 ครั้งได้ 1 สกิลเสมอ ไม่มีการกดต่อให้เอง
 function cast(id,a){if((cd[id]||0)>now)return;if(C[id](a)){cd[id]=now+K.find(k=>k[0]==id)[6];try{navigator.vibrate&&navigator.vibrate(id=='evis'?28:12)}catch(e){}}}
 
-const P=new Map();let lm=null;
+const P=new Map();
 game.addEventListener('contextmenu',e=>e.preventDefault());
 game.addEventListener('pointerdown',e=>{
  if(e.target.closest('#hud button,#ed,#bag'))return;e.preventDefault();
@@ -159,18 +159,22 @@ game.addEventListener('pointerdown',e=>{
  if(edit){if(b){sel=p.id;const c=b.getBoundingClientRect();p.dx=c.x+c.width/2-e.clientX;p.dy=c.y+c.height/2-e.clientY;P.set(e.pointerId,p);layout()}return}
  if(!b){const z=U/400,wx=(p.x-W/2)/z+me.x,wy=(p.y-H*(H>W?.38:.52))/z+me.y,l=loot.find(l=>Math.abs(l.x-wx)<54&&Math.abs(l.y-wy)<15);if(l){hit++;Math.hypot(l.x-me.x,l.y-me.y)<240?take(l):say('เดินเข้าไปใกล้กว่านี้');return}}
  if(b){hit++;b.classList.add('dn');if(p.id=='dash'||p.id=='eng')p.aim=true;else cast(p.id)}
- else if((e.clientX<W*.5)!=S.mir){if([...P.values()].some(q=>q.st))return;p.st=true;if(lm&&e.timeStamp-lm.t<280){hit++;p.da=lm.a;cast('dodge',lm.a)}lm=null;mv={a:0,l:0};stick(p.x,p.y,p.x,p.y)}
+ else if((e.clientX<W*.5)!=S.mir){if([...P.values()].some(q=>q.st))return;p.st=true;$('stick').classList.add('use');mv={a:0,l:0};stick(p.x,p.y,p.x,p.y)}
  else p.sw=true;
  if(!open)$('st').textContent=`แตะโดน ${hit} · พลาด ${miss}`;P.set(e.pointerId,p)});
 game.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,l=Math.hypot(dx,dy);
  if(edit){const x=e.clientX+p.dx,y=e.clientY+p.dy;S.pos={...S.pos,[p.id]:[(W-(S.mir?W-x:x))/U,(H-y)/U]};layout()}
- else if(p.st){const R=U*.13,a=Math.atan2(dy,dx),q=Math.min(l,R);mv={a,l:l<R*.15?0:q/R};stick(p.x,p.y,p.x+Math.cos(a)*q,p.y+Math.sin(a)*q)}
+ else if(p.st){const R=U*.13,a=Math.atan2(dy,dx),q=Math.min(l,R);mv={a,l:l<R*.15?0:q/R};
+  // วงนอก: ลากพ้น 1 ครั้งกลิ้ง 1 ครั้ง ต้องดึงกลับเข้ามาก่อนจึงกลิ้งใหม่ได้ ใกล้ขอบจอวงจะหดให้ลากถึง
+  const c=Math.cos(a),s=Math.sin(a),room=Math.min(c>0?(W-p.x)/c:c<0?-p.x/c:1e9,s>0?(H-p.y)/s:s<0?-p.y/s:1e9)-12,T=Math.max(R*1.15,Math.min(U*.235,room));
+  if(l>=T&&!p.far){p.far=true;hit++;cast('dodge',a)}else if(p.far&&l<T*.8)p.far=false;
+  $('stick').classList.toggle('far',!!p.far);stick(p.x,p.y,p.x+Math.cos(a)*q,p.y+Math.sin(a)*q)}
  else if(p.sw){if(!p.done&&l>24){p.done=true;hit++;cast('dodge',Math.atan2(dy,dx))}}
  else if(p.aim&&l>14){p.a=Math.atan2(dy,dx);aim={a:p.a};$('x').classList.add('on');const c=$('x').getBoundingClientRect();p.no=Math.hypot(e.clientX-c.x-c.width/2,e.clientY-c.y-c.height/2)<46;$('x').classList.toggle('hot',p.no)}});
 const up=e=>{const p=P.get(e.pointerId);if(!p)return;P.delete(e.pointerId);p.b&&p.b.classList.remove('dn');
  if(edit){save();return}
  if(p.sw){if(!p.done)miss++;$('st').textContent=`แตะโดน ${hit} · พลาด ${miss}`}
- if(p.st){const a=mv&&mv.l>.3?mv.a:p.da;lm=a===undefined?null:{a,t:e.timeStamp};mv=null;const h=home();stick(h.x,h.y,h.x,h.y)}
+ if(p.st){$('stick').classList.remove('use','far');mv=null;const h=home();stick(h.x,h.y,h.x,h.y)}
  if(p.aim){if(!p.no&&e.type=='pointerup')cast(p.id,p.a!==undefined?p.a:(p.id=='eng'?undefined:(n=>n?Math.atan2(n.y-me.y,n.x-me.x):undefined)(near(260))));aim=null;$('x').classList.remove('on','hot')}};
 game.addEventListener('pointerup',up);game.addEventListener('pointercancel',up);
 pad.addEventListener('click',e=>{const b=e.target.closest('.k');if(b&&e.detail===0&&!edit)cast(b.dataset.k)});
@@ -222,7 +226,7 @@ function draw(){
  for(const k of K){const c=k[0]=='sand'&&me.sand<now?(100-me.gl):Math.max(0,((cd[k[0]]||0)-now)/k[6]*100);B[k[0]].querySelector('em').style.setProperty('--c',c+'%')}}
 let last=performance.now();
 const loop=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;if(!edit&&!open){now+=dt;step(dt)}draw();requestAnimationFrame(loop)};
-addEventListener('resize',layout);if(window.ResizeObserver){const ro=new ResizeObserver(layout);ro.observe(game)}layout();say('แตะจอยรัวๆ = กลิ้งรัวๆ');requestAnimationFrame(loop);
+addEventListener('resize',layout);if(window.ResizeObserver){const ro=new ResizeObserver(layout);ro.observe(game)}layout();say('ลากจอยพ้นวงนอก = กลิ้ง');requestAnimationFrame(loop);
 }
 </script>
 </body>
