@@ -165,16 +165,16 @@ game.addEventListener('pointerdown',e=>{
 game.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,l=Math.hypot(dx,dy);
  if(edit){const x=e.clientX+p.dx,y=e.clientY+p.dy;S.pos={...S.pos,[p.id]:[(W-(S.mir?W-x:x))/U,(H-y)/U]};layout()}
  else if(p.st){const R=U*.13,a=Math.atan2(dy,dx),q=Math.min(l,R);mv={a,l:l<R*.15?0:q/R};
-  // วงนอก: ลากพ้น 1 ครั้งกลิ้ง 1 ครั้ง ต้องดึงกลับเข้ามาก่อนจึงกลิ้งใหม่ได้ ใกล้ขอบจอวงจะหดให้ลากถึง
+  // วงนอก: ลากพ้นแล้วปล่อย = กลิ้ง 1 ครั้ง ดึงกลับเข้าวงก่อนปล่อย = ไม่กลิ้ง ใกล้ขอบจอวงจะหดให้ลากถึง
   const c=Math.cos(a),s=Math.sin(a),room=Math.min(c>0?(W-p.x)/c:c<0?-p.x/c:1e9,s>0?(H-p.y)/s:s<0?-p.y/s:1e9)-12,T=Math.max(R*1.15,Math.min(U*.235,room));
-  if(l>=T&&!p.far){p.far=true;hit++;cast('dodge',a)}else if(p.far&&l<T*.8)p.far=false;
-  $('stick').classList.toggle('far',!!p.far);stick(p.x,p.y,p.x+Math.cos(a)*q,p.y+Math.sin(a)*q)}
+  p.far=l>=T;p.da=a;
+  $('stick').classList.toggle('far',p.far);stick(p.x,p.y,p.x+Math.cos(a)*q,p.y+Math.sin(a)*q)}
  else if(p.sw){if(!p.done&&l>24){p.done=true;hit++;cast('dodge',Math.atan2(dy,dx))}}
  else if(p.aim&&l>14){p.a=Math.atan2(dy,dx);aim={a:p.a};$('x').classList.add('on');const c=$('x').getBoundingClientRect();p.no=Math.hypot(e.clientX-c.x-c.width/2,e.clientY-c.y-c.height/2)<46;$('x').classList.toggle('hot',p.no)}});
 const up=e=>{const p=P.get(e.pointerId);if(!p)return;P.delete(e.pointerId);p.b&&p.b.classList.remove('dn');
  if(edit){save();return}
  if(p.sw){if(!p.done)miss++;$('st').textContent=`แตะโดน ${hit} · พลาด ${miss}`}
- if(p.st){$('stick').classList.remove('use','far');mv=null;const h=home();stick(h.x,h.y,h.x,h.y)}
+ if(p.st){$('stick').classList.remove('use','far');if(p.far&&e.type=='pointerup'){hit++;cast('dodge',p.da)}mv=null;const h=home();stick(h.x,h.y,h.x,h.y)}
  if(p.aim){if(!p.no&&e.type=='pointerup')cast(p.id,p.a!==undefined?p.a:(p.id=='eng'?undefined:(n=>n?Math.atan2(n.y-me.y,n.x-me.x):undefined)(near(260))));aim=null;$('x').classList.remove('on','hot')}};
 game.addEventListener('pointerup',up);game.addEventListener('pointercancel',up);
 pad.addEventListener('click',e=>{const b=e.target.closest('.k');if(b&&e.detail===0&&!edit)cast(b.dataset.k)});
@@ -226,7 +226,7 @@ function draw(){
  for(const k of K){const c=k[0]=='sand'&&me.sand<now?(100-me.gl):Math.max(0,((cd[k[0]]||0)-now)/k[6]*100);B[k[0]].querySelector('em').style.setProperty('--c',c+'%')}}
 let last=performance.now();
 const loop=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;if(!edit&&!open){now+=dt;step(dt)}draw();requestAnimationFrame(loop)};
-addEventListener('resize',layout);if(window.ResizeObserver){const ro=new ResizeObserver(layout);ro.observe(game)}layout();say('ลากจอยพ้นวงนอก = กลิ้ง');requestAnimationFrame(loop);
+addEventListener('resize',layout);if(window.ResizeObserver){const ro=new ResizeObserver(layout);ro.observe(game)}layout();say('ลากจอยพ้นวงนอกแล้วปล่อย = กลิ้ง');requestAnimationFrame(loop);
 }
 </script>
 </body>
